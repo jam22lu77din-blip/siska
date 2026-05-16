@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Admin - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="login-bg">
+        <div class="login-card">
+            <div class="login-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="8" r="4" fill="#2e8b57"/>
+                    <rect x="4" y="16" width="16" height="6" rx="3" fill="#3cb371"/>
+                </svg>
+            </div>
+            <h2 style="margin-bottom:1.5rem;color:#2e8b57;letter-spacing:1px;">Login Admin</h2>
+            <form action="#" method="post">
+                <input type="text" placeholder="Username" required class="input-login">
+                <input type="password" placeholder="Password" required class="input-login">
+                <button type="submit" class="btn-login">Login</button>
+            </form>
+            <div id="error" style="color:#c0392b;margin-top:0.75rem;display:none;"></div>
+            <a href="../index.html" class="back-link">Kembali ke Beranda</a>
+        </div>
+    </div>
+    <script>
+        (function(){
+            const form = document.querySelector('form');
+            const errorEl = document.getElementById('error');
+            form.addEventListener('submit', function(e){
+                e.preventDefault();
+                const username = form.querySelector('input[type=text]').value.trim();
+                const password = form.querySelector('input[type=password]').value.trim();
+                // Demo validation: admin / admin123
+                if(username === 'admin' && password === 'admin123'){
+                    localStorage.setItem('siska_user', JSON.stringify({role:'admin',username}));
+                    window.location.href = 'dashboard.html';
+                } else {
+                    errorEl.textContent = 'Username atau password salah. (coba: admin / admin123)';
+                    errorEl.style.display = 'block';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

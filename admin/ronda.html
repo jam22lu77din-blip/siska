@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Ronda - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <header style="box-shadow:0 2px 12px rgba(44,62,80,0.10);">
+        <h1 style="font-size:2.1rem;letter-spacing:2px;color:#2e8b57;margin-bottom:0.5rem;">Kelola Laporan Ronda</h1>
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="warga.html">Data Warga</a>
+            <a href="jadwal.html">Jadwal Ronda</a>
+            <a href="kejadian.html">Laporan Kejadian</a>
+            <a href="ronda.html">Laporan Ronda</a>
+            <a href="pengumuman.html">Pengumuman</a>
+            <a href="absensi.html">Laporan Absensi</a>
+            <a href="login.html">Logout</a>
+        </nav>
+    </header>
+    <main>
+        <section class="hero" style="background:linear-gradient(120deg,#fff 80%,#eafaf1 100%);box-shadow:0 6px 32px rgba(44,62,80,0.10);border-radius:22px;max-width:800px;margin:3rem auto 2rem auto;padding:2.5rem 2rem;text-align:center;">
+            <div style="margin-bottom:1.2rem;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <rect x="4" y="4" width="16" height="16" rx="4" fill="#2e8b57"/>
+                    <path d="M8 12h8M8 16h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h2 style="color:#2e8b57;letter-spacing:1px;">Daftar Laporan Ronda</h2>
+            <div style="display:flex;justify-content:center;gap:0.8rem;margin-bottom:0.8rem;flex-wrap:wrap;">
+                <button onclick="window.print()" style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.45rem 1rem;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;">Cetak</button>
+                <button id="addRonda" style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.45rem 1rem;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;">Tambah Laporan</button>
+            </div>
+            <div style="width:100%;max-width:760px;margin:0 auto 1rem auto;text-align:left;">
+                <input id="rondaSearch" type="search" placeholder="Cari tanggal, petugas, atau keterangan..." style="width:100%;padding:0.85rem 1rem;border:1px solid #d0d7de;border-radius:12px;box-shadow:0 2px 10px rgba(44,62,80,0.05);font-size:1rem;outline:none;" />
+            </div>
+            <table id="rondaTable" style="width:100%;margin-top:1.5rem;background:linear-gradient(90deg,#eafaf1 60%,#f4f6fb 100%);border-radius:14px;box-shadow:0 2px 12px rgba(44,62,80,0.10);overflow:hidden;">
+            </table>
+        </section>
+    </main>
+    <script src="../auth.js"></script>
+    <script src="../admin-data.js"></script>
+    <script>
+        window.siskaAuth.requireRole('admin');
+        let rondaSearchQuery = '';
+        function renderRonda(){
+            const table = document.getElementById('rondaTable');
+            let list = adminData.getList('ronda');
+            if(rondaSearchQuery.trim()){
+                const query = rondaSearchQuery.trim().toLowerCase();
+                list = list.filter(item => {
+                    const tanggal = (item.tanggal||'').toLowerCase();
+                    const petugas = (item.petugas||'').toLowerCase();
+                    const keterangan = (item.keterangan||'').toLowerCase();
+                    return tanggal.includes(query) || petugas.includes(query) || keterangan.includes(query);
+                });
+            }
+            let html = '<tr style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;"><th>Tanggal</th><th>Petugas</th><th>Keterangan</th><th>Aksi</th></tr>';
+            if(list.length===0) html += `<tr><td colspan="4">${rondaSearchQuery.trim() ? 'Tidak ada laporan ronda yang cocok.' : 'Belum ada laporan ronda.'}</td></tr>`;
+            list.forEach(item=>{
+                html += `<tr><td>${item.tanggal||''}</td><td>${item.petugas||''}</td><td>${item.keterangan||''}</td><td>`+
+                    `<button style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.4rem 1.1rem;border-radius:8px;" onclick="editRonda('${item.id}')">Edit</button>`+
+                    `<button style="background:linear-gradient(90deg,#e74c3c 60%,#ff7675 100%);color:#fff;border:none;padding:0.4rem 1.1rem;border-radius:8px;" onclick="deleteRonda('${item.id}')">Hapus</button>`+
+                    `</td></tr>`;
+            });
+            table.innerHTML = html;
+        }
+        function addRonda(){
+            const tanggal = prompt('Tanggal (DD/MM/YYYY):'); if(!tanggal) return;
+            const petugas = prompt('Petugas (pisah koma jika banyak):')||'';
+            const keterangan = prompt('Keterangan:')||'';
+            adminData.add('ronda',{tanggal,petugas,keterangan}); renderRonda();
+        }
+        function editRonda(id){
+            const it = adminData.getList('ronda').find(x=>x.id===id); if(!it) return;
+            const tanggal = prompt('Tanggal:', it.tanggal) || it.tanggal;
+            const petugas = prompt('Petugas:', it.petugas) || it.petugas;
+            const keterangan = prompt('Keterangan:', it.keterangan) || it.keterangan;
+            adminData.update('ronda', id, {tanggal,petugas,keterangan}); renderRonda();
+        }
+        function deleteRonda(id){ if(!confirm('Hapus laporan ini?')) return; adminData.remove('ronda', id); renderRonda(); }
+        document.getElementById('addRonda').addEventListener('click', addRonda);
+        document.getElementById('rondaSearch').addEventListener('input', function(event){
+            rondaSearchQuery = event.target.value;
+            renderRonda();
+        });
+        window.editRonda = editRonda; window.deleteRonda = deleteRonda; renderRonda();
+    </script>
+</body>
+</html>

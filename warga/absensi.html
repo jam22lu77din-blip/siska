@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Ronda - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <header style="box-shadow:0 2px 12px rgba(44,62,80,0.10);">
+        <h1 style="font-size:2.1rem;letter-spacing:2px;color:#2e8b57;margin-bottom:0.5rem;">Absensi Ronda</h1>
+        <nav>
+            <a href="beranda.html">Beranda</a>
+            <a href="jadwal.html">Jadwal Ronda</a>
+            <a href="petugas.html">Daftar Petugas</a>
+            <a href="dokumentasi.html">Dokumentasi</a>
+            <a href="lapor.html">Lapor Kejadian</a>
+            <a href="absensi.html">Absensi Ronda</a>
+            <a href="#" onclick="window.siskaAuth.logout()">Logout</a>
+        </nav>
+    </header>
+    <main>
+        <section class="hero" style="background:linear-gradient(120deg,#fff 80%,#eafaf1 100%);box-shadow:0 6px 32px rgba(44,62,80,0.10);border-radius:22px;max-width:500px;margin:3rem auto 2rem auto;padding:2.5rem 2rem;text-align:center;">
+            <div style="margin-bottom:1.2rem;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <rect x="4" y="4" width="16" height="16" rx="4" fill="#2e8b57"/>
+                    <path d="M8 12h8M8 16h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h2 style="color:#2e8b57;letter-spacing:1px;">Absensi Ronda</h2>
+            <form id="absenForm" action="#" method="post" style="margin-top:1.5rem;">
+                <input id="absenNama" type="text" placeholder="Nama" required class="input-login"><br>
+                <input id="absenTanggal" type="date" required class="input-login"><br>
+                <select id="absenStatus" required class="input-login" style="padding-right:2rem;">
+                    <option value="hadir">Hadir</option>
+                    <option value="tidak hadir">Tidak Hadir</option>
+                </select><br>
+                <button type="submit" class="btn-login">Kirim Absensi</button>
+            </form>
+        </section>
+    </main>
+    <script src="../auth.js"></script>
+    <script src="../admin-data.js"></script>
+    <script>
+        window.siskaAuth.requireRole('warga');
+        (function(){
+            const user = window.siskaAuth.getUser();
+            const nameEl = document.getElementById('absenNama');
+            if(user) nameEl.value = user.username || user.identifier || '';
+            document.getElementById('absenForm').addEventListener('submit', function(e){
+                e.preventDefault();
+                const nama = nameEl.value.trim();
+                const tanggal = document.getElementById('absenTanggal').value;
+                const status = document.getElementById('absenStatus').value;
+                if(!nama || !tanggal) return alert('Isi semua field.');
+                adminData.add('absensi',{nama,tanggal,status});
+                alert('Absensi tersimpan.');
+                window.location.href = 'beranda.html';
+            });
+        })();
+    </script>
+</body>
+</html>

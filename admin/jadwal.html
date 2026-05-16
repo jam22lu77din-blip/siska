@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Ronda - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <header style="box-shadow:0 2px 12px rgba(44,62,80,0.10);">
+        <h1 style="font-size:2.1rem;letter-spacing:2px;color:#2e8b57;margin-bottom:0.5rem;">Kelola Jadwal Ronda</h1>
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="warga.html">Data Warga</a>
+            <a href="jadwal.html">Jadwal Ronda</a>
+            <a href="kejadian.html">Laporan Kejadian</a>
+            <a href="ronda.html">Laporan Ronda</a>
+            <a href="pengumuman.html">Pengumuman</a>
+            <a href="absensi.html">Laporan Absensi</a>
+            <a href="login.html">Logout</a>
+        </nav>
+    </header>
+    <main>
+        <section class="hero" style="background:linear-gradient(120deg,#fff 80%,#eafaf1 100%);box-shadow:0 6px 32px rgba(44,62,80,0.10);border-radius:22px;max-width:700px;margin:3rem auto 2rem auto;padding:2.5rem 2rem;text-align:center;">
+            <div style="margin-bottom:1.2rem;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="6" width="18" height="12" rx="4" fill="#3cb371"/>
+                    <rect x="7" y="10" width="10" height="4" rx="2" fill="#2e8b57"/>
+                </svg>
+            </div>
+            <h2 style="color:#2e8b57;letter-spacing:1px;">Jadwal Ronda</h2>
+            <div style="width:100%;max-width:700px;margin:1.2rem auto 0 auto;text-align:left;">
+                <input id="jadwalSearch" type="search" placeholder="Cari hari atau petugas..." style="width:100%;padding:0.85rem 1rem;border:1px solid #d0d7de;border-radius:12px;box-shadow:0 2px 10px rgba(44,62,80,0.05);font-size:1rem;outline:none;" />
+            </div>
+            <table id="jadwalTable" style="width:100%;margin-top:1.5rem;background:linear-gradient(90deg,#eafaf1 60%,#f4f6fb 100%);border-radius:14px;box-shadow:0 2px 12px rgba(44,62,80,0.10);overflow:hidden;">
+            </table>
+            <br>
+            <button id="addJadwal" style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.7rem 2.2rem;border-radius:10px;font-size:1.05rem;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(44,62,80,0.10);margin-top:1rem;">Tambah Jadwal</button>
+        </section>
+    </main>
+    <script src="../auth.js"></script>
+    <script src="../admin-data.js"></script>
+    <script>
+        window.siskaAuth.requireRole('admin');
+        const btnStyle = 'background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.4rem 1.1rem;border-radius:8px;font-size:0.95rem;font-weight:500;cursor:pointer;margin:0 0.2rem;';
+        let jadwalSearchQuery = '';
+
+        function renderJadwal(){
+            const table = document.getElementById('jadwalTable');
+            let list = adminData.getList('jadwal');
+            if(jadwalSearchQuery.trim()){
+                const query = jadwalSearchQuery.trim().toLowerCase();
+                list = list.filter(item => {
+                    const hari = (item.hari||'').toLowerCase();
+                    const petugas = (item.petugas||'').toLowerCase();
+                    return hari.includes(query) || petugas.includes(query);
+                });
+            }
+            let html = '<tr style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;"><th>Hari</th><th>Petugas</th><th>Aksi</th></tr>';
+            if(list.length===0) html += `<tr><td colspan="3">${jadwalSearchQuery.trim() ? 'Tidak ada jadwal yang cocok dengan pencarian.' : 'Belum ada jadwal.'}</td></tr>`;
+            list.forEach(item=>{
+                html += `<tr><td>${item.hari||''}</td><td>${item.petugas||''}</td><td>`+
+                    `<button style="${btnStyle}" onclick="editJadwal('${item.id}')">Edit</button>`+
+                    `<button style="${btnStyle}background:linear-gradient(90deg,#e74c3c 60%,#ff7675 100%);" onclick="deleteJadwal('${item.id}')">Hapus</button>`+
+                    `</td></tr>`;
+            });
+            table.innerHTML = html;
+        }
+
+        function addJadwal(){
+            const hari = prompt('Hari (contoh: Senin):'); if(!hari) return;
+            const petugas = prompt('Petugas (pisah koma jika banyak):');
+            adminData.add('jadwal',{hari,petugas}); renderJadwal();
+        }
+        function deleteJadwal(id){
+            if(!confirm('Hapus jadwal ini?')) return;
+            adminData.remove('jadwal', id);
+            renderJadwal();
+        }
+        function editJadwal(id){
+            const it = adminData.getList('jadwal').find(x=>x.id===id); if(!it) return;
+            const hari = prompt('Hari:', it.hari) || it.hari;
+            const petugas = prompt('Petugas:', it.petugas) || it.petugas;
+            adminData.update('jadwal', id, {hari,petugas}); renderJadwal();
+        }
+
+        document.getElementById('addJadwal').addEventListener('click', addJadwal);
+        document.getElementById('jadwalSearch').addEventListener('input', function(event){
+            jadwalSearchQuery = event.target.value;
+            renderJadwal();
+        });
+        window.editJadwal = editJadwal; renderJadwal();
+    </script>
+</body>
+</html>

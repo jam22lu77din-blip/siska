@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Kejadian - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+    <header style="box-shadow:0 2px 12px rgba(44,62,80,0.10);">
+        <h1 style="font-size:2.1rem;letter-spacing:2px;color:#2e8b57;margin-bottom:0.5rem;">Kelola Laporan Kejadian</h1>
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="warga.html">Data Warga</a>
+            <a href="jadwal.html">Jadwal Ronda</a>
+            <a href="kejadian.html">Laporan Kejadian</a>
+            <a href="ronda.html">Laporan Ronda</a>
+            <a href="pengumuman.html">Pengumuman</a>
+            <a href="absensi.html">Laporan Absensi</a>
+            <a href="#" onclick="window.siskaAuth.logout()">Logout</a>
+        </nav>
+    </header>
+    <main>
+        <section class="hero" style="background:linear-gradient(120deg,#fff 80%,#eafaf1 100%);box-shadow:0 6px 32px rgba(44,62,80,0.10);border-radius:22px;max-width:800px;margin:3rem auto 2rem auto;padding:2.5rem 2rem;text-align:center;">
+            <div style="margin-bottom:1.2rem;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#3cb371"/>
+                    <path d="M12 8v4l3 2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h2 style="color:#2e8b57;letter-spacing:1px;">Daftar Laporan Kejadian</h2>
+            <div style="display:flex;justify-content:center;gap:0.8rem;margin-bottom:0.8rem;flex-wrap:wrap;">
+                <button onclick="window.print()" style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.45rem 1rem;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;">Cetak</button>
+                <button id="addKejadian" style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.45rem 1rem;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;">Tambah Kejadian</button>
+            </div>
+            <div style="width:100%;max-width:760px;margin:0 auto 1rem auto;text-align:left;">
+                <input id="kejadianSearch" type="search" placeholder="Cari tanggal, pelapor, atau status..." style="width:100%;padding:0.85rem 1rem;border:1px solid #d0d7de;border-radius:12px;box-shadow:0 2px 10px rgba(44,62,80,0.05);font-size:1rem;outline:none;" />
+            </div>
+            <table id="kejadianTable" class="responsive-table" style="width:100%;margin-top:0.5rem;background:linear-gradient(90deg,#eafaf1 60%,#f4f6fb 100%);border-radius:14px;box-shadow:0 2px 12px rgba(44,62,80,0.10);overflow:hidden;">
+            </table>
+        </section>
+    </main>
+    <div id="detailModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;overflow-y:auto;padding:2rem 0;">
+        <div style="background:#fff;margin:2rem auto;padding:2rem;border-radius:12px;max-width:600px;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+                <h3 style="color:#2e8b57;margin:0;">Detail Laporan Kejadian</h3>
+                <button onclick="closeDetail()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#666;">&times;</button>
+            </div>
+            <div id="detailContent" style="color:#333;"></div>
+        </div>
+    </div>
+    <script src="../auth.js"></script>
+    <script src="../admin-data.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        window.siskaAuth.requireRole('admin');
+        const badge = s=> s === 'Selesai' ? '<span style="background:#3cb371;color:#fff;padding:0.3rem 0.8rem;border-radius:8px;font-size:0.95rem;font-weight:500;">Selesai</span>' : '<span style="background:#ffd700;color:#222;padding:0.3rem 0.8rem;border-radius:8px;font-size:0.95rem;font-weight:500;">Diproses</span>';
+        let kejadianSearchQuery = '';
+
+        function renderKejadian(){
+            const table = document.getElementById('kejadianTable');
+            let list = adminData.getList('kejadian');
+            if(kejadianSearchQuery.trim()){
+                const query = kejadianSearchQuery.trim().toLowerCase();
+                list = list.filter(item => {
+                    const tanggal = (item.tanggal||'').toLowerCase();
+                    const pelapor = (item.pelapor||'').toLowerCase();
+                    const keterangan = (item.keterangan||'').toLowerCase();
+                    const status = (item.status||'').toLowerCase();
+                    return tanggal.includes(query) || pelapor.includes(query) || keterangan.includes(query) || status.includes(query);
+                });
+            }
+            let html = '<tr style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;"><th>Tanggal</th><th>Pelapor</th><th>Kejadian</th><th>Gambar</th><th>Status</th><th>Aksi</th></tr>';
+            if(list.length===0) html += `<tr><td colspan="6">${kejadianSearchQuery.trim() ? 'Tidak ada laporan kejadian yang cocok.' : 'Belum ada laporan kejadian.'}</td></tr>`;
+            list.forEach(item=>{
+                const gambar = item.foto ? `<img src="${item.foto}" style="max-width:90px;max-height:90px;border-radius:4px;cursor:pointer;" onclick="viewDetail('${item.id}')" title="Lihat detail">` : '-';
+                html += `<tr><td data-label="Tanggal">${item.tanggal||''}</td><td data-label="Pelapor">${item.pelapor||''}</td><td data-label="Kejadian">${item.keterangan||''}</td><td data-label="Gambar">${gambar}</td><td data-label="Status">${badge(item.status||'Diproses')}</td><td data-label="Aksi">`+
+                    `<button style="background:linear-gradient(90deg,#3cb371 60%,#2e8b57 100%);color:#fff;border:none;padding:0.4rem 0.8rem;border-radius:8px;margin-right:0.2rem;" onclick="viewDetail('${item.id}')">Detail</button>`+
+                    `<button style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.4rem 0.8rem;border-radius:8px;margin-right:0.2rem;" onclick="editKejadian('${item.id}')">Edit</button>`+
+                    `<button style="background:linear-gradient(90deg,#e74c3c 60%,#ff7675 100%);color:#fff;border:none;padding:0.4rem 0.8rem;border-radius:8px;" onclick="deleteKejadian('${item.id}')">Hapus</button>`+
+                    `</td></tr>`;
+            });
+            table.innerHTML = html;
+        }
+        let mapInstance = null;
+        let mapMarker = null;
+        function viewDetail(id){
+            const it = adminData.getList('kejadian').find(x=>x.id===id); if(!it) return;
+            let content = `<p><b>Tanggal:</b> ${it.tanggal||'-'}</p>`;
+            content += `<p><b>Pelapor:</b> ${it.pelapor||'-'}</p>`;
+            content += `<p><b>Deskripsi:</b> ${it.keterangan||'-'}</p>`;
+            content += `<p><b>Status:</b> ${badge(it.status||'Diproses')}</p>`;
+            if(it.foto) content += `<div style="margin:1rem 0;"><b>Foto:</b><br><img src="${it.foto}" style="max-width:100%;border-radius:8px;margin-top:0.5rem;"></div>`;
+            if(it.lokasi) {
+                content += `<div style="margin:1rem 0;"><b>Lokasi:</b><div id="detailMap" style="width:100%;height:300px;border-radius:8px;margin-top:0.5rem;background:#f0f0f0;"></div></div>`;
+            }
+            document.getElementById('detailContent').innerHTML = content;
+            if(it.lokasi) {
+                const [lat,lng] = it.lokasi.split(',').map(x=>parseFloat(x.trim()));
+                setTimeout(()=>{
+                    if(!mapInstance) {
+                        mapInstance = L.map('detailMap').setView([lat,lng],15);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(mapInstance);
+                    } else {
+                        mapInstance.setView([lat,lng],15);
+                    }
+                    if(mapMarker) mapInstance.removeLayer(mapMarker);
+                    mapMarker = L.marker([lat,lng]).addTo(mapInstance).bindPopup(`Lokasi Kejadian<br>${it.lokasi}`);
+                },100);
+            }
+            document.getElementById('detailModal').style.display = 'block';
+        }
+        function closeDetail(){ document.getElementById('detailModal').style.display = 'none'; }
+        
+        function addKejadian(){
+            const tanggal = prompt('Tanggal (DD/MM/YYYY):'); if(!tanggal) return;
+            const pelapor = prompt('Pelapor:'); if(!pelapor) return;
+            const keterangan = prompt('Keterangan:')||'';
+            const status = prompt('Status (Diproses/Selesai):','Diproses')||'Diproses';
+            adminData.add('kejadian',{tanggal,pelapor,keterangan,status}); renderKejadian();
+        }
+        function editKejadian(id){
+            const it = adminData.getList('kejadian').find(x=>x.id===id); if(!it) return;
+            const tanggal = prompt('Tanggal:', it.tanggal) || it.tanggal;
+            const pelapor = prompt('Pelapor:', it.pelapor) || it.pelapor;
+            const keterangan = prompt('Keterangan:', it.keterangan) || it.keterangan;
+            const status = prompt('Status (Diproses/Selesai):', it.status) || it.status;
+            adminData.update('kejadian', id, {tanggal,pelapor,keterangan,status}); renderKejadian();
+        }
+        function deleteKejadian(id){ if(!confirm('Hapus laporan ini?')) return; adminData.remove('kejadian', id); renderKejadian(); }
+        window.viewDetail = viewDetail; window.closeDetail = closeDetail;
+        document.getElementById('addKejadian').addEventListener('click', addKejadian);
+        document.getElementById('kejadianSearch').addEventListener('input', function(event){
+            kejadianSearchQuery = event.target.value;
+            renderKejadian();
+        });
+        window.editKejadian = editKejadian; window.deleteKejadian = deleteKejadian;
+        renderKejadian();
+    </script>
+</body>
+</html>

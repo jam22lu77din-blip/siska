@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beranda Warga - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <header>
+        <h1>Beranda Warga</h1>
+        <nav>
+            <a href="beranda.html">Beranda</a>
+            <a href="jadwal.html">Jadwal Ronda</a>
+            <a href="petugas.html">Daftar Petugas</a>
+            <a href="dokumentasi.html">Dokumentasi</a>
+            <a href="lapor.html">Lapor Kejadian</a>
+            <a href="absensi.html">Absensi Ronda</a>
+            <a href="#" onclick="window.siskaAuth.logout()">Logout</a>
+        </nav>
+    </header>
+    <main>
+        <section class="dashboard-bg">
+            <div class="dashboard-welcome">
+                <h2>Informasi Keamanan & Kegiatan</h2>
+            </div>
+            <div class="dashboard-cards">
+                <div class="card-stat">
+                    <span class="stat-title">Keamanan Lingkungan</span>
+                    <span class="stat-value" style="font-size:1.1rem;color:#222;">Terjaga dengan ronda rutin</span>
+                </div>
+                <div class="card-stat">
+                    <span class="stat-title">Jadwal Ronda</span>
+                    <span class="stat-value" style="font-size:1.1rem;color:#222;">Setiap malam pukul 22.00</span>
+                </div>
+                <div class="card-stat">
+                    <span class="stat-title">Pengumuman Terbaru</span>
+                    <span class="stat-value" style="font-size:1.1rem;color:#222;">Lihat di halaman pengumuman</span>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="../auth.js"></script>
+    <script src="../admin-data.js"></script>
+    <script>
+        window.siskaAuth.requireRole('warga');
+        // show latest pengumuman and counts
+        (function(){
+            const user = window.siskaAuth.getUser();
+            const welcome = document.querySelector('.dashboard-welcome');
+            if(user && welcome){
+                const p = document.createElement('div');
+                p.style.marginTop = '0.6rem';
+                p.textContent = 'Halo, ' + (user.username || user.identifier || 'Warga');
+                welcome.appendChild(p);
+            }
+            const peng = adminData.getList('pengumuman') || [];
+            const jadwal = adminData.getList('jadwal') || [];
+            const kejadian = adminData.getList('kejadian') || [];
+            const container = document.createElement('div');
+            container.style.marginTop = '1rem';
+            container.innerHTML = `<div style="text-align:left;max-width:700px;margin:0 auto;">`+
+                `<h3 style="color:#2e8b57;margin-bottom:0.4rem;">Pengumuman Terbaru</h3>`+
+                (peng.slice(0,3).map(p=>`<div style=\"background:#fff;padding:0.7rem;margin-bottom:0.5rem;border-radius:8px;\"><b>${p.judul||''}</b><div style=\"font-size:0.9rem;color:#555;\">${p.tanggal||''}</div></div>`).join('') || '<div>Belum ada pengumuman.</div>')+
+                `<div style=\"display:flex;gap:1rem;margin-top:0.8rem;\"><div style=\"background:#fff;padding:0.6rem;border-radius:8px;flex:1\"><b>Jadwal</b><div>${jadwal.length} entri</div></div><div style=\"background:#fff;padding:0.6rem;border-radius:8px;flex:1\"><b>Laporan</b><div>${kejadian.length} laporan</div></div></div>`+
+                `</div>`;
+            document.querySelector('main').insertBefore(container, document.querySelector('main').firstChild.nextSibling);
+        })();
+    </script>
+</body>
+</html>

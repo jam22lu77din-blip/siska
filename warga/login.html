@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Warga - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="login-bg">
+        <div class="login-card">
+            <div class="login-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="8" r="4" fill="#2e8b57"/>
+                    <rect x="4" y="16" width="16" height="6" rx="3" fill="#3cb371"/>
+                </svg>
+            </div>
+            <h2 style="margin-bottom:1.5rem;color:#2e8b57;letter-spacing:1px;">Login Warga</h2>
+            <form action="#" method="post">
+                <input id="nikInput" type="text" placeholder="NIK (username)" required class="input-login">
+                <input id="passInput" type="password" placeholder="Password" required class="input-login">
+                <button type="submit" class="btn-login">Login</button>
+            </form>
+            <div id="error" style="color:#c0392b;margin-top:0.75rem;display:none;"></div>
+            <a href="../index.html" class="back-link">Kembali ke Beranda</a>
+        </div>
+    </div>
+    <script src="../admin-data.js"></script>
+    <script>
+        (function(){
+            const form = document.querySelector('form');
+            const errorEl = document.getElementById('error');
+            form.addEventListener('submit', function(e){
+                e.preventDefault();
+                const nik = document.getElementById('nikInput').value.trim();
+                const password = document.getElementById('passInput').value.trim();
+                const account = adminData.verifyAccount(nik, password);
+                if(account){
+                    localStorage.setItem('siska_user', JSON.stringify({role:'warga',identifier:account.nama,nik:nik}));
+                    window.location.href = 'beranda.html';
+                } else {
+                    errorEl.textContent = 'NIK atau password salah.';
+                    errorEl.style.display = 'block';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

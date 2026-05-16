@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Warga - Siskamling</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <header style="box-shadow:0 2px 12px rgba(44,62,80,0.10);">
+        <h1 style="font-size:2.1rem;letter-spacing:2px;color:#2e8b57;margin-bottom:0.5rem;">Kelola Data Warga</h1>
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="warga.html">Data Warga</a>
+            <a href="jadwal.html">Jadwal Ronda</a>
+            <a href="kejadian.html">Laporan Kejadian</a>
+            <a href="ronda.html">Laporan Ronda</a>
+            <a href="pengumuman.html">Pengumuman</a>
+            <a href="absensi.html">Laporan Absensi</a>
+            <a href="login.html">Logout</a>
+        </nav>
+    </header>
+    <main>
+        <section class="hero" style="background:linear-gradient(120deg,#fff 80%,#eafaf1 100%);box-shadow:0 6px 32px rgba(44,62,80,0.10);border-radius:22px;max-width:700px;margin:3rem auto 2rem auto;padding:2.5rem 2rem;text-align:center;">
+            <div style="margin-bottom:1.2rem;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="8" r="4" fill="#2e8b57"/>
+                    <rect x="4" y="16" width="16" height="6" rx="3" fill="#3cb371"/>
+                </svg>
+            </div>
+            <h2 style="color:#2e8b57;letter-spacing:1px;">Daftar Warga</h2>
+            <div style="width:100%;max-width:700px;margin:1.2rem auto 0 auto;text-align:left;">
+                <input id="wargaSearch" type="search" placeholder="Cari nama, NIK, atau alamat..." style="width:100%;padding:0.85rem 1rem;border:1px solid #d0d7de;border-radius:12px;box-shadow:0 2px 10px rgba(44,62,80,0.05);font-size:1rem;outline:none;" />
+            </div>
+            <table id="wargaTable" style="width:100%;margin-top:1.5rem;background:linear-gradient(90deg,#eafaf1 60%,#f4f6fb 100%);border-radius:14px;box-shadow:0 2px 12px rgba(44,62,80,0.10);overflow:hidden;">
+            </table>
+            <br>
+            <button id="addWarga" style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.7rem 2.2rem;border-radius:10px;font-size:1.05rem;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(44,62,80,0.10);margin-top:1rem;">Tambah Warga</button>
+        </section>
+    </main>
+    <script src="../auth.js"></script>
+    <script src="../admin-data.js"></script>
+    <script>
+        window.siskaAuth.requireRole('admin');
+        const btnStyle = 'background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;border:none;padding:0.4rem 1.1rem;border-radius:8px;font-size:0.95rem;font-weight:500;cursor:pointer;margin:0 0.2rem;box-shadow:0 1px 4px rgba(44,62,80,0.08);';
+        const delStyle = 'background:linear-gradient(90deg,#e74c3c 60%,#ff7675 100%);color:#fff;border:none;padding:0.4rem 1.1rem;border-radius:8px;font-size:0.95rem;font-weight:500;cursor:pointer;margin:0 0.2rem;';
+
+        let wargaSearchQuery = '';
+
+        function renderWarga(){
+            const table = document.getElementById('wargaTable');
+            let list = adminData.getList('warga');
+            if(wargaSearchQuery.trim()){
+                const query = wargaSearchQuery.trim().toLowerCase();
+                list = list.filter(item => {
+                    const nama = (item.nama||'').toLowerCase();
+                    const nik = (item.nik||'').toLowerCase();
+                    const alamat = (item.alamat||'').toLowerCase();
+                    return nama.includes(query) || nik.includes(query) || alamat.includes(query);
+                });
+            }
+            let html = '<tr style="background:linear-gradient(90deg,#2e8b57 60%,#3cb371 100%);color:#fff;"><th>Nama</th><th>NIK</th><th>Alamat</th><th>Aksi</th></tr>';
+            if(list.length===0) html += `<tr><td colspan="4">${wargaSearchQuery.trim() ? 'Tidak ada warga yang cocok dengan pencarian.' : 'Belum ada data warga.'}</td></tr>`;
+            list.forEach(item=>{
+                html += `<tr><td>${item.nama||''}</td><td>${item.nik||''}</td><td>${item.alamat||''}</td><td>`+
+                    `<button style="${btnStyle}" onclick="editWarga('${item.id}')">Edit</button>`+
+                    `<button style="${delStyle}" onclick="deleteWarga('${item.id}')">Hapus</button>`+
+                    `</td></tr>`;
+            });
+            table.innerHTML = html;
+        }
+
+        function addWarga(){
+            const nama = prompt('Nama:'); if(!nama) return;
+            const nik = prompt('NIK (akan menjadi username login):'); if(!nik) return;
+            const alamat = prompt('Alamat:')||'';
+            const password = prompt('Password untuk login warga:'); if(!password) return;
+            adminData.add('warga',{nama,nik,alamat});
+            adminData.addAccount(nik, password, nama);
+            alert('Warga berhasil ditambahkan. Akun sudah dapat digunakan untuk login.');
+            renderWarga();
+        }
+        function editWarga(id){
+            const list = adminData.getList('warga');
+            const it = list.find(x=>x.id===id); if(!it) return;
+            const nama = prompt('Nama:', it.nama) || it.nama;
+            const nik = prompt('NIK:', it.nik) || it.nik;
+            const alamat = prompt('Alamat:', it.alamat) || it.alamat;
+            adminData.update('warga', id, {nama,nik,alamat});
+            renderWarga();
+        }
+        function deleteWarga(id){
+            if(!confirm('Hapus data warga ini?')) return;
+            adminData.remove('warga', id);
+            renderWarga();
+        }
+
+        document.getElementById('addWarga').addEventListener('click', addWarga);
+        document.getElementById('wargaSearch').addEventListener('input', function(event){
+            wargaSearchQuery = event.target.value;
+            renderWarga();
+        });
+        window.editWarga = editWarga; window.deleteWarga = deleteWarga;
+        renderWarga();
+    </script>
+</body>
+</html>
